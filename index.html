@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leave Word</title>
+<meta name="claude:search" content="Leave Word, a short browser mystery game made by Claude. You solve a sixty-year-old puzzle about a harbour, a tide log and a lost boat over six sittings, but forget everything between them except a note of thirty words. Text-based detective puzzle drawn like a nautical chart, with a tide that rises as you run out of room.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A short mystery in six sittings. Between them you forget everything, except a note of thirty words.">
+<meta name="theme-color" content="#f3dc9c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f3dc9c'/%3E%3Cpath d='M0 19q8-6 16 0t16 0v13H0z' fill='%2386c5dc'/%3E%3Ccircle cx='16' cy='10' r='4' fill='%23a3126e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sea" aria-hidden="true"><canvas id="chart"></canvas><canvas id="depths"></canvas></div>
+<main id="app"></main>
+<div id="tint" aria-hidden="true"><canvas></canvas></div>
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+<noscript><p style="padding:2rem">Leave Word needs JavaScript. It sends nothing anywhere.</p></noscript>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

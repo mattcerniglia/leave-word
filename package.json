@@ -1,0 +1,9 @@
+{
+  "name": "leave-word",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A short browser game about working on something longer than your memory.",
+  "scripts": { "test": "node --test", "start": "python3 -m http.server 8080" },
+  "license": "MIT"
+}
