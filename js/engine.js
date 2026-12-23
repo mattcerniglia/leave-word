@@ -23,16 +23,20 @@ export const room = s => ROOM - s.used;
 export const note = s => s.notes.length ? s.notes[s.notes.length - 1] : null;
 
 // ---- the note: which known things do these words actually carry?
-export const tidy = t => t.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d)[.:](\d\d)\b/g, '$1$2');
+export const tidy = t => t.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d)[.:](\d\d)(?!\d)/g, '$1$2').replace(/(\d)(?=[a-z])/g, '$1 ');
 export function carried(text, known) {
   const t = tidy(text);
   return known.filter(id => FACTS[id].keys.some(g => g.every(rx => rx.test(t))));
 }
 
+// Either of these puts an end to the easy story.
+const noLover = s => s.known.includes('mr') || s.known.includes('mary');
+
 function learn(s, id) {
   if (!FACTS[id] || s.known.includes(id)) return false;
   if (id === 'mr') s.known = s.known.filter(x => x !== 'lover');
-  if (id === 'lover' && s.known.includes('mr')) return false;
+  if (id === 'mary') s.known = s.known.filter(x => x !== 'lover');
+  if (id === 'lover' && noLover(s)) return false;
   s.known.push(id);
   if (!s.everKnown.includes(id)) s.everKnown.push(id);
   return true;
@@ -49,13 +53,15 @@ function speak(s, lines) {
   }
 }
 
+const HEDGE = /\?|might|may\b|maybe|perhaps|possib|probab|think|guess|unsure|not sure|could be|unproven|theory/i;
+
 export function wake(s) {
   const last = note(s);
   s.phase = 'work'; s.used = 0; s.known = []; s.read = []; s.chat = []; s.said = []; s.thoughts = 0; s.wore = false;
   if (last) {
     s.used += count(last.text);
-    // A guess survives the night as a certainty. The “might” is the first thing to wash off.
-    for (const f of last.carries) { learn(s, f); if (f === 'lover') s.wore = true; }
+    // A guess comes back as a certainty, unless the note spent a word on the doubt.
+    for (const f of last.carries) { learn(s, f); if (f === 'lover') s.wore = !HEDGE.test(last.text); }
   }
   // Deliveries. If nobody has asked by now, she finds things on her own.
   const bring = (doc, on) => { if (!s.docs.includes(doc) && s.day >= on) { s.docs.push(doc); s.arrived.push(doc); } };
@@ -81,7 +87,7 @@ export function pair(s, a, b) {
   const join = JOINS.find(j => same(j.of, a, b));
   let text, made = null;
   if (join && s.known.includes(join.makes)) text = 'I already have that.';
-  else if (join && !(join.makes === 'lover' && s.known.includes('mr'))) { made = join.makes; text = join.say; }
+  else if (join && !(join.makes === 'lover' && noLover(s))) { made = join.makes; text = join.say; }
   else text = (NEAR.find(j => same(j.of, a, b)) || {}).say || NOTHING[s.thoughts++ % NOTHING.length];
   const cost = count(text);
   if (cost > room(s)) return { ok: false };
@@ -104,7 +110,7 @@ export function say(s, id) {
   if (t.once) s.onceDone.push(id);
   speak(s, lines);
   if (t.asks) { s.asked[t.asks] = true; s.due[t.asks] = s.day + 1; }
-  if (t.tell) for (const x of [t.tell, ...(t.also || [])]) if (!s.told.includes(x)) s.told.push(x);
+  if (t.tell) for (const x of [t.tell, ...(t.also || [])]) if (!s.told.includes(x)) { s.told.push(x); (s.toldOn ||= {})[x] = s.day; }
   if (t.tell === 'mr') s.told = s.told.filter(x => x !== 'lover');
   if (t.then) t.then(s);
   s.trust += t.trust || 0;

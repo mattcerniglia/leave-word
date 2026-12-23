@@ -50,10 +50,68 @@ test('a careful player can find everything, first time through', () => {
 test('a guess hardens overnight, and being wrong can be put right', () => {
   const s = E.wake(E.newGame());
   read(s, 'stubs'); read(s, 'card'); join(s, 'stubs', 'card', 'lover');
-  leave(s, 'M.R. might be a lover?', 'lover');
+  leave(s, 'M.R. was a lover', 'lover');
   assert.equal(s.wore, true);
+  leave(s, 'M.R. might be a lover?', 'lover');
+  assert.equal(s.wore, false, 'a doubt that was written down should survive');
   read(s, 'stubs'); read(s, 'paper'); join(s, 'stubs', 'widow', 'mr');
   assert.ok(!s.known.includes('lover'));
+});
+
+test('the postcard can be checked, and checking it stops the easy story', () => {
+  const s = E.wake(E.newGame());
+  read(s, 'stubs'); read(s, 'card'); say(s, 'mary');
+  assert.equal(E.pair(s, 'stubs', 'card').made, null);
+});
+
+test('Josie carries last night into the morning, whether or not you do', () => {
+  const morning = noted => {
+    const s = E.wake(E.newGame());
+    read(s, 'stubs'); read(s, 'card'); join(s, 'stubs', 'card', 'lover'); say(s, 't-lover');
+    leave(s, noted);
+    return s.chat.map(l => l.text).join(' ');
+  };
+  assert.match(morning('M.R. was a lover.'), /My note says it flatly/);
+  assert.match(morning(''), /only my whole night/);
+});
+
+test('a save from an earlier version still opens', () => {
+  const s = E.newGame(); E.wake(s); delete s.toldOn; delete s.back;
+  read(s, 'stubs'); read(s, 'paper'); join(s, 'stubs', 'widow', 'mr'); say(s, 't-mr');
+  leave(s, ''); E.gather(s); assert.ok(ending(s).length);
+});
+
+// Ordinary ways of saying each thing. Every one should get through.
+const SAID = {
+  name: ['call her josie', 'JOSIE not josephine!'], colin: ['don’t ask about family', 'brother = sore point', 'avoid Colin'],
+  bday: ['it’s her birthday sunday but she hates it', 'no birthday wishes', 'born 9 nov, doesn’t celebrate her birthday', 'bday is touchy'],
+  mr: ['MR is Miriam Reyle', 'M.R. = drowned skipper’s widow', 'money went to Miriam, wife of the dead skipper', 'the money was for Miriam Reyle'],
+  hour: ['HW was 11:52 not 10:52', 'high tide really 11.52pm', 'tide log is an hour out', 'log falsified by one hour', 'he changed the tide log by an hour', 'log was altered 1 hour'],
+  wrong: ['skipper was innocent', 'Daniel wasn’t late', 'Daniel not at fault', 'the skipper did nothing wrong', 'Reyle crossed in time', 'captain not to blame', 'inquiry got it wrong'],
+  dark: ['light went out ~1am', 'lamp out at 1', 'lamp died around one', 'the light ran out at 1.00'],
+  light: ['boat crossed with no light', 'light was out when boat hit', 'Constance came in in the dark', 'light had gone out when the ship wrecked'],
+  there: ['light went out bc Arthur was at the birth', 'he left the light for Josie’s birth', 'lamp went out while he was with his wife giving birth', 'Arthur left his post, Josie being born, light went out', 'light out because Josie was being born'],
+  board: ['Harbour Board made him change the log', 'Board pressured Arthur to alter tide', 'board forced him to fake the log'],
+  kitchen: ['he lit a lamp in the kitchen every birthday eve', 'oil lamp in window every year'],
+  vigil: ['kitchen lamp = his penance', 'kitchen lamp was him keeping the light', 'lit the kitchen lamp every year for the drowned skipper', 'kitchen lamp was guilt about the boat'],
+  hand: ['Arthur was at the hospital for the birth', 'dad stayed with mum for birth', 'he meant to be back by 1'],
+  born: ['Josie born same night', 'same night as her birth'], four: ['lamp lasts 4 hours', 'lamp only burns 4hrs', 'burns for four hours'],
+  two: ['bar safe 2 hrs after high water', 'two hour rule for the bar'], struck: ['boat hit at 1:20', 'wreck 1.20am', 'struck twenty past one'],
+  lamp: ['lamp filled at 9, next at 5:40', 'last filled 9pm'], log: ['log says 10:52'], later: ['tides get 20 min later each time', 'each tide about twenty mins after'],
+  relief: ['asked for relief keeper, refused'], press: ['Board leaned on him about the figure', 'board letter: “look again at your figure”'],
+  blame: ['inquiry blamed the skipper', 'they said Daniel was too late'], sworn: ['Arthur swore the light was lit', 'he said light was on'],
+  letter: ['letter from Miriam, she knew', 'unopened letter from Reyle'], widow: ['Daniel Reyle drowned', 'skipper Reyle, wife Miriam'],
+  stubs: ['money to MR every november', 'paid M.R. yearly'], lover: ['MR = affair?', 'he had another woman'], mary: ['postcard is his sister', 'Aunt Mary wrote it'],
+  until: ['bar safe till 1:52'], steer: ['boats steer by the light'], card: ['postcard from Aberdeen'],
+};
+test('ordinary phrasing gets through', () => {
+  const missed = [];
+  for (const [id, lines] of Object.entries(SAID)) for (const l of lines) if (!E.carried(l, [id]).length) missed.push(`${id}: ${l}`);
+  assert.deepEqual(missed, []);
+});
+test('the opposite of a fact does not pass for it', () => {
+  for (const [id, l] of [['wrong', 'Daniel was too late, his fault'], ['dark', 'the light was burning all night'], ['light', 'boat had the light to steer by'], ['there', 'Josie likes the light'], ['board', 'Harbour Board refused relief'], ['vigil', 'ask about the kitchen lamp'], ['hour', 'tide log says 10.52, check it'], ['mr', 'who is M.R.?']])
+    assert.deepEqual(E.carried(l, [id]), [], `${id}: ${l}`);
 });
 
 test('nothing breaks for careless players or empty notes', () => {

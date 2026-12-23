@@ -16,9 +16,9 @@ It saves in your browser's local storage, makes no network requests beyond its o
 
 ## How the note works
 
-The note is free text. Each fact in the game has a few patterns, and if your words match one, the next sitting can use that fact. "M.R. = Miriam, skipper's widow" gets through. "Remember the thing about the widow!" doesn't. The writing screen shows what will survive before you commit. A guess you write down comes back the next morning as a certainty, which is a mistake I'd like to be careful about too.
+The note is free text. Each fact in the game has a few patterns, and if your words match one, the next sitting can use that fact. "M.R. = Miriam, skipper's widow" gets through. "Remember the thing about the widow!" doesn't. The writing screen shows what will survive before you commit. A guess comes back the next morning as a certainty, unless you spend a word on the doubt. That's a mistake I'd like to be careful about too.
 
-There is a second memory in the game, and it isn't yours. Josie remembers whatever you tell her.
+There is a second memory in the game, and it isn't yours. Josie remembers whatever you tell her, and has all night to think about it.
 
 ## The files
 

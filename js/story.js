@@ -27,13 +27,13 @@ export const FACTS = {
   card:    { text: '“M.” wrote to Arthur from Aberdeen: thinking of you always.', keys: [[/aberdeen|postcard/]] },
   log:     { text: 'The log gives high water as 10.52 pm on 8 November 1961.', keys: [[/1052/]] },
   later:   { text: 'Each high water comes about twenty minutes after the last one.', keys: [[/twenty|20/, /later|after|min|each/]] },
-  struck:  { text: 'The Constance struck Harrow Bar at 1.20 am, 9 November 1961.', keys: [[/\b120\b/], [/twenty past one/]] },
+  struck:  { text: 'The Constance struck Harrow Bar at 1.20 am, 9 November 1961.', keys: [[/\b120\b/], [/twenty past (one|1)/]] },
   widow:   { text: 'Her skipper, Daniel Reyle, drowned. He left a widow, Miriam.', keys: [[/miriam/], [/reyle/, /drown|widow|skipper|died/]] },
   two:     { text: 'The bar is safe until two hours after high water.', keys: [[/two hours?|2 ?h/]] },
   four:    { text: 'The lamp burns four hours, then goes out.', keys: [[/four hours?|4 ?h/]] },
   steer:   { text: 'At night the boats have only the light to steer by.', keys: [[/steer/]] },
-  lamp:    { text: 'The lamp was filled at 9 pm and not touched until 5.40.', keys: [[/540/], [n.light, /\b9 ?pm|nine|900/]] },
-  blame:   { text: 'The inquiry blamed the skipper for crossing too late.', keys: [[/blam|inquiry|error/, /skipper|daniel|reyle|late|him/]] },
+  lamp:    { text: 'The lamp was filled at 9 pm and not touched until 5.40.', keys: [[/540/], [/lamp|light|fill/, /\b9 ?pm|nine|900/]] },
+  blame:   { text: 'The inquiry blamed the skipper for crossing too late.', keys: [[/blam|inquiry|error/, /skipper|daniel|reyle|late|him/], [n.daniel, /too late/]] },
   sworn:   { text: 'Arthur told the inquiry the light was burning.', keys: [[n.light, /told|said|swor|claim|lied/, /burning|\blit\b|\bon\b/]] },
   born:    { text: 'Josie was born that same night, at Stennick, fourteen miles away.', keys: [[/born/], [/birth\b/]] },
   hand:    { text: 'Arthur stayed at the birth. He’d meant to be back by one.', keys: [[/back by one|back by 1/], [n.arthur, /\bat\b|stay|with|there/, /birth\b|hospital|born|mother/]] },
@@ -42,17 +42,19 @@ export const FACTS = {
   kitchen: { text: 'Every year, the night before her birthday, he burned a lamp in the kitchen till dawn.', keys: [[/kitchen/], [/window/, n.light]] },
   letter:  { text: 'Miriam wrote in 2011. She had always known. He never opened it.', keys: [[/letter/, /miriam|reyle|m\W?r\b|open/], [/miriam/, /knew|known|wrote/]] },
 
+  mary:    { text: 'The postcard is from his sister, Mary.', keys: [[/mary|sister|aunt/]] },
+
   // things worked out
   lover:   { text: 'M.R. might be a woman Arthur loved.', worn: 'M.R. was a woman Arthur loved.', keys: [[/lover|loved|affair|mistress|other woman|romance/]], made: true },
   mr:      { text: 'M.R. is Miriam Reyle, the drowned skipper’s widow.', keys: [[/miriam/, /widow|wife|m\W?r\b|skipper/], [/m\W?r\b/, /widow/], [/miriam reyle/]], made: true },
-  hour:    { text: 'The log is wrong by an hour. High water was 11.52.', keys: [[/1152/], [/log|tide/, /hour/, /wrong|out|off|false|chang|alter|moved|faked?/]], made: true },
+  hour:    { text: 'The log is wrong by an hour. High water was 11.52.', keys: [[/1152/], [/log|tide/, /hour/, /wrong|out|off|fals|chang|alter|moved|fake/]], made: true },
   until:   { text: 'That night the bar was safe until 1.52.', keys: [[/\b152\b/]], made: true },
-  wrong:   { text: 'Daniel Reyle crossed in time. He was not to blame.', keys: [[n.daniel, /in time|innocent|not to blame|wasn.?t|not late|blameless|not at fault|no fault|not guilty/], [/inquiry/, /wrong/]], made: true },
+  wrong:   { text: 'Daniel Reyle crossed in time. He was not to blame.', keys: [[n.daniel, /in time|innocent|nothing wrong|not to blame|wasn.?t|not late|blameless|not at fault|no fault|not guilty/], [/inquiry/, /wrong/]], made: true },
   dark:    { text: 'The light went out at about one o’clock.', keys: [[n.light, /\bout\b|dark|unlit|died|failed/, /\bone\b|\b1\b|1 ?am|100/]], made: true },
-  light:   { text: 'The Constance crossed in the dark. The light was out.', keys: [[n.light, /\bout\b|dark|unlit|died|failed/, n.boat], [n.boat, /dark/]], made: true },
+  light:   { text: 'The Constance crossed in the dark. The light was out.', keys: [[n.light, /\bout\b|dark|unlit|died|failed|\bno (light|lamp)/, n.boat], [n.boat, /dark/]], made: true },
   there:   { text: 'The light went out because Arthur was at Josie’s birth.', keys: [[n.light, /\bout\b|dark|unlit|died|failed/, /birth\b|born/], [/left/, n.light, /birth\b|born|baby/]], made: true },
   board:   { text: 'The Board had Arthur move the tide by an hour. He signed it.', keys: [[/board/, /log|hour|tide|1152|1052/]], made: true },
-  vigil:   { text: 'The kitchen lamp was the light. He kept it for Daniel, every year.', keys: [[/kitchen|window/, /daniel|reyle|vigil|atone|penance|memor|constance|harbou?r light|guilt/]], made: true },
+  vigil:   { text: 'The kitchen lamp was the light. He kept it for Daniel, every year.', keys: [[/kitchen|window/, /daniel|reyle|skipper|keeping the light|kept the light|vigil|atone|penance|memor|constance|harbou?r light|guilt/]], made: true },
 };
 
 // ---------------------------------------------------------- working out
@@ -109,6 +111,7 @@ export const QUESTIONS = [
   { q: 'Was the light still burning at 1.20?', when: k => (k.has('lamp') || k.has('four')) && !k.has('dark') && !k.has('light') && !k.has('there') },
   { q: 'Where was Arthur when the light went out?', when: k => (k.has('dark') || k.has('light')) && !k.has('there') },
   { q: 'Why did he owe Miriam anything?', when: k => k.has('mr') && !['dark', 'light', 'there', 'wrong'].some(x => k.has(x)) },
+  { q: 'Who is M., in Aberdeen?', when: k => k.has('card') && !k.has('mary') && !k.has('mr') },
   { q: 'Why the lamp in the kitchen?', when: k => k.has('kitchen') && !k.has('vigil') },
 ];
 
@@ -179,6 +182,28 @@ export const DOCS = {
   ] },
 };
 
+// What you told her yesterday, she has had all night. You may not have it at all.
+// Heaviest first; only one is said.
+const NIGHTS = [
+  { id: 'there', say: 'I went and stood where the light used to be.',
+    kept: [['you', 'How was it?'], ['josie', 'Small.']],
+    lost: [['you', 'Which light was that?'], ['josie', 'You told me yesterday. You were kind about it, too. Ask me, and I’ll tell you.']] },
+  { id: 'light', say: 'I’ve been up since four. If that light was out, somebody let it go out.',
+    kept: [['you', 'I know. I’m still looking for where he was.']],
+    lost: [['you', 'Which light?'], ['josie', 'Oh. It’s only me that’s got that one, then.']] },
+  { id: 'vigil', say: 'I lit it last night. The lamp. Just to see.',
+    kept: [['you', 'How long did it burn?'], ['josie', 'I let it go out. That seemed allowed.']],
+    lost: [['you', 'Which lamp?'], ['josie', 'Ask me what you told me. I’d like to say it out loud.']] },
+  { id: 'lover', say: 'I was awake half the night with her. Whoever she was.',
+    kept: [['you', 'My note says it flatly. I don’t know how sure I was when I wrote it.'], ['josie', 'You sounded sure enough.']],
+    doubted: [['you', 'My note says it’s only a guess. I should have said that louder.'], ['josie', 'You did say it. I heard the other thing.']],
+    lost: [['you', 'With whom?'], ['josie', 'You don’t have it. Never mind. It was only my whole night.']] },
+];
+function lastNight(s, k) {
+  const n = NIGHTS.find(x => s.toldOn?.[x.id] === s.day - 1 && s.told.includes(x.id));
+  return n ? [J(n.say), ...(!k.has(n.id) ? n.lost : n.doubted && !s.wore ? n.doubted : n.kept).map(([who, text]) => ({ who, text }))] : [];
+}
+
 // --------------------------------------------------------- how days open
 // These lines are not chosen. Without the note, this is simply what you say.
 
@@ -206,6 +231,7 @@ export function opening(s) {
     out.push(J(['[[name|It’s Josie.]] I did say.', '[[name|Josie.]] We do this every morning, do we?', '[[name|Josie.]]'][Math.min(s.slips.name, 3) - 1]));
     s.trust -= 1;
   }
+  out.push(...lastNight(s, k));
   // Colin
   if (d === 2 || d === 4) {
     if (k.has('colin')) {
@@ -254,6 +280,10 @@ export const TOPICS = [
 
   { id: 'colin', label: 'Ask if anyone is helping her', when: (s, k) => !k.has('colin') && !s.heard.includes('colin'),
     lines: () => [Y('Is anyone helping you with the house?'), J('There’s a brother. [[colin|Colin. We don’t speak]], and I’d rather not explain it twice.')] },
+  { id: 'mary', label: 'Ask who wrote to him from Aberdeen', when: (s, k) => k.has('card') && !k.has('mary'),
+    lines: s => [Y('Who would have written to him from Aberdeen, and signed it M.?'), J('[[mary|Auntie Mary. His sister.]] She sent one a month till she died.'),
+      ...(told(s, 'lover') ? [J('Is that where you got it from? The lover?'), Y('Yes. I was wrong.'), J('She’d have laughed till she was sick.')] : [])],
+    then: s => { s.told = s.told.filter(x => x !== 'lover'); } },
   { id: 'father', label: 'Ask what he was like', once: true, when: () => true,
     lines: () => [Y('What was he like?'), J('Careful. He’d check a door three times. If you were late he’d be out on the road with a torch. I thought everybody’s dad was like that.')], trust: 1 },
 
@@ -337,7 +367,7 @@ export function ending(s) {
     b.push(Y('M.R. was Miriam Reyle. Her husband Daniel was the skipper of a boat called the Constance. He drowned on Harrow Bar in the early hours of 9 November 1961. Your father sent her money on that date for forty-nine years.'));
     b.push(J(told(s, 'mr') ? 'No other family. Say that part again.' : 'So there was no other family.'), Y(told(s, 'mr') ? 'There was only yours.' : 'No. There was only yours.'));
   } else if (has('lover')) {
-    b.push(Y('I think M.R. was someone your father loved. My note says so. I can’t show you why it says so.'));
+    b.push(Y(s.wore ? 'M.R. was someone your father loved. My note says so. I can’t show you why it says so.' : 'I think M.R. may have been someone your father loved. It’s only a guess.'));
     b.push(J('It’s what I thought. It’s funny how it doesn’t help.'));
   } else {
     b.push(Y('I don’t know who M.R. was. I’m sorry.'), J('Well. You were honest about it.'));

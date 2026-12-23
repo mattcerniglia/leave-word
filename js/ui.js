@@ -82,6 +82,7 @@ function refresh(jump) {
   $('#room').innerHTML = `Room for <b>${left}</b> more ${left === 1 ? 'word' : 'words'}`;
   $('#stop').hidden = E.lastDay(s);
   $('#tell').hidden = !E.canTell(s);
+  $('#tell').textContent = 'Tell her everything'; delete $('#tell').dataset.sure;
   // talk
   const chat = $('#chat');
   chat.innerHTML = s.chat.filter(l => l.who !== 'thought').map(l => `<p class="${l.who}">${marked(l.text)}</p>`).join('');
@@ -139,7 +140,7 @@ function noteScreen(last) {
       : 'Thirty words for whoever wakes up tomorrow. They’ll be you, and they won’t know any of this. Use your own words.'}</p>
     <label class="sr" for="n">Your note</label>
     <textarea id="n" class="note" rows="5" spellcheck="false" autocomplete="off" maxlength="400">${esc(s.draft || '')}</textarea>
-    <p class="row between"><span id="count"></span><button class="go" data-do="leave" id="leave">${last ? 'Leave it for her' : 'Leave it'}</button></p>
+    <p class="row between"><span id="count"></span>${!last && E.room(s) > 0 ? '<button class="quiet" data-do="back">Go back to today</button>' : ''}<button class="go" data-do="leave" id="leave">${last ? 'Leave it for her' : 'Leave it'}</button></p>
     ${!last && E.note(s)?.text ? `<h3>The note you woke up to</h3><blockquote class="note mini">${esc(E.note(s).text)}</blockquote><p><button class="quiet" data-do="again">Start from this one</button></p>` : ''}
     ${last ? '' : `<div class="twocol"><div><h3>What they’ll be able to use</h3><ul id="carry" class="carry" aria-live="polite"></ul></div>
       <div><h3>What you know now</h3><p class="small">Touch one to copy it in. Shorter is usually possible.</p><ul class="facts">${s.known.map(id => `<li><button data-copy="${id}">${factText(id)}</button></li>`).join('')}</ul></div></div>`}
@@ -228,7 +229,11 @@ const DO = {
   resume() { resume(); },
   wake() { E.wake(s); s.draft = ''; open = null; picked = []; tab = 'talk'; save(); work(); },
   stop() { noteScreen(false); },
-  tell() { tell(); },
+  back() { s.phase = 'work'; save(); work(); },
+  tell(b) {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'This ends the week. Tell her?'; announce(b.textContent); return; }
+    tell();
+  },
   close() { const was = open; open = null; refresh(); $(`[data-doc="${was}"]`)?.focus({ preventScroll: true }); $('#box').scrollTop = 0; },
   join() {
     const r = E.pair(s, ...picked);
