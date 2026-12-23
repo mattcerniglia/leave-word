@@ -6,6 +6,7 @@
 
 export const DAYS = ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const ROOM = 360;       // words that fit in one sitting
+export const THINK = 12;       // words it costs to put two things together, whatever comes of it
 export const NOTE_WORDS = 30;  // words that fit in the note
 
 // ---------------------------------------------------------------- facts
@@ -21,7 +22,7 @@ const n = {
 export const FACTS = {
   name:    { text: 'She is Josie. Only her father called her Josephine.', keys: [[/josie/]], kind: true },
   colin:   { text: 'Her brother Colin and she don’t speak. Don’t ask.', keys: [[/colin|brother|family/]], kind: true },
-  bday:    { text: 'Sunday is her birthday. She doesn’t keep it.', keys: [[/birthday/, /sunday|keep|don.?t|no |not |never|9/], [/bday/]], kind: true },
+  bday:    { text: 'Sunday is her birthday. She doesn’t keep it.', keys: [[/birthday/, /sunday|today|tomorrow|keep|don.?t|no |not |never|9/], [/bday/]], kind: true },
 
   stubs:   { text: 'M.R. was sent money every 9 November, 1962 to 2010.', keys: [[n.mr, /money|paid|pay|stub|order|sent/]] },
   card:    { text: '“M.” wrote to Arthur from Aberdeen: thinking of you always.', keys: [[/aberdeen|postcard/]] },
@@ -46,7 +47,7 @@ export const FACTS = {
 
   // things worked out
   lover:   { text: 'M.R. might be a woman Arthur loved.', worn: 'M.R. was a woman Arthur loved.', keys: [[/lover|loved|affair|mistress|other woman|romance/]], made: true },
-  mr:      { text: 'M.R. is Miriam Reyle, the drowned skipper’s widow.', keys: [[/miriam/, /widow|wife|m\W?r\b|skipper/], [/m\W?r\b/, /widow/], [/miriam reyle/]], made: true },
+  mr:      { text: 'M.R. is Miriam Reyle, the drowned skipper’s widow. The money went to her.', keys: [[/miriam/, /widow|wife|m\W?r\b|skipper/], [/m\W?r\b/, /widow/], [/miriam reyle/]], made: true },
   hour:    { text: 'The log is wrong by an hour. High water was 11.52.', keys: [[/1152/], [/log|tide/, /hour/, /wrong|out|off|fals|chang|alter|moved|fake/]], made: true },
   until:   { text: 'That night the bar was safe until 1.52.', keys: [[/\b152\b/]], made: true },
   wrong:   { text: 'Daniel Reyle crossed in time. He was not to blame.', keys: [[n.daniel, /in time|innocent|nothing wrong|not to blame|wasn.?t|not late|blameless|not at fault|no fault|not guilty/], [/inquiry/, /wrong/]], made: true },
@@ -62,7 +63,7 @@ export const FACTS = {
 
 export const JOINS = [
   { of: ['stubs', 'card'], makes: 'lover', say: 'Money every year. A card signed with one letter. It fits, and it is what she’s afraid of. But fitting isn’t knowing.' },
-  { of: ['stubs', 'widow'], makes: 'mr', say: 'M.R. Miriam Reyle. And the date on every stub is the date the boat was lost.' },
+  { of: ['stubs', 'widow'], makes: 'mr', say: 'The same initials. And the date on every stub is the date the boat was lost.' },
   { of: ['log', 'later'], makes: 'hour', say: 'The morning’s high water was 11.34. The next has to be later: 11.52. The log says 10.52. One figure has been changed.' },
   { of: ['hour', 'two'], makes: 'until', say: '11.52, and two hours of safe water after it.' },
   { of: ['until', 'struck'], makes: 'wrong', say: 'She struck at twenty past one. There was half an hour of safe water left. He was in time.' },
@@ -74,7 +75,7 @@ export const JOINS = [
   { of: ['dark', 'hand'], makes: 'there', say: 'He filled it at nine and meant to be back by one. That was exactly as long as it would last. Then he stayed.' },
   { of: ['light', 'hand'], makes: 'there', say: 'He filled it at nine and meant to be back by one. That was exactly as long as it would last. Then he stayed.' },
   { of: ['lamp', 'hand'], makes: 'there', say: 'Filled at nine, and he meant to be back by one. He knew how long it would burn. Then he stayed, and it went out.' },
-  { of: ['press', 'hour'], makes: 'board', say: 'So this is why the figure changed, and who wanted it changed.' },
+  { of: ['press', 'hour'], makes: 'board', say: 'They wanted an hour gone. He gave them the hour.' },
   { of: ['press', 'log'], makes: 'board', say: '“Your figure for the evening of the 8th.” That’s this one. It was changed after they wrote to him.' },
   { of: ['kitchen', 'light'], makes: 'vigil', say: 'Filled every four hours, till dawn, on that one night. He wasn’t avoiding her. He was keeping the light.' },
   { of: ['kitchen', 'there'], makes: 'vigil', say: 'Filled every four hours, till dawn, on that one night. He wasn’t avoiding her. He was keeping the light.' },
@@ -111,6 +112,8 @@ export const QUESTIONS = [
   { q: 'Was the light still burning at 1.20?', when: k => (k.has('lamp') || k.has('four')) && !k.has('dark') && !k.has('light') && !k.has('there') },
   { q: 'Where was Arthur when the light went out?', when: k => (k.has('dark') || k.has('light')) && !k.has('there') },
   { q: 'Why did he owe Miriam anything?', when: k => k.has('mr') && !['dark', 'light', 'there', 'wrong'].some(x => k.has(x)) },
+  { q: 'Why doesn’t she keep her birthday?', when: k => k.has('bday') && !k.has('kitchen') && !k.has('vigil') },
+  { q: 'What did Miriam write to him?', when: (k, s) => s.flags.sealed && !k.has('letter') && !s.told.includes('letter') },
   { q: 'Who is M., in Aberdeen?', when: k => k.has('card') && !k.has('mary') && !k.has('mr') },
   { q: 'Why the lamp in the kitchen?', when: k => k.has('kitchen') && !k.has('vigil') },
 ];
@@ -236,7 +239,7 @@ export function opening(s) {
   if (d === 2 || d === 4) {
     if (k.has('colin')) {
       out.push(Y('You’ve been at this on your own all week. Have you eaten?'));
-      out.push(J(d === 2 ? 'Toast. Thank you for not asking about the other thing.' : 'Soup. An actual bowl of it. You’d be proud.'));
+      out.push(J(d === 2 ? 'Toast. Thank you for not asking about my brother.' : 'Soup. An actual bowl of it. You’d be proud.'));
       s.trust += 1;
     } else {
       out.push(Y('That’s a lot of house for one person. Is there any family who could help?'));
@@ -312,13 +315,13 @@ export const TOPICS = [
 
   { id: 't-letter', tell: 'letter', label: 'Tell her she should read Miriam’s letter', when: (s, k) => k.has('letter') && s.docs.includes('letter'),
     lines: s => [Y('You should read it. It isn’t cruel. She knew who sent the money, from the first one.'), J('Read me the last bit.'), Y('“I hope nobody has ever let her believe it was because of her.”'),
-      ...(told(s, 'there') ? [J('She was thinking about me. All that, and she was thinking about me.')] : [J('Because of me? What was?'), Y('I’ll tell you. I want to get it right first.')])], trust: 1 },
+      ...(told(s, 'there') ? [J('All that, and she had a thought to spare for me.')] : [J('Because of me? What was?'), Y('I’ll tell you. I want to get it right first.')])], trust: 1 },
 
   // telling
   { id: 't-lover', tell: 'lover', label: 'Tell her M.R. may have been a lover', when: (s, k) => k.has('lover') && !k.has('mr') && !told(s, 'mr'),
     lines: s => [Y(s.wore ? 'M.R. was a woman your father loved.' : 'I think M.R. may have been a woman your father loved.'), J('Right.'), J('Well. I did ask.')], trust: -1 },
   { id: 't-mr', tell: 'mr', label: 'Tell her who M.R. was', when: (s, k) => k.has('mr'),
-    lines: s => [Y('M.R. was Miriam Reyle. Her husband was skipper of a boat that was lost on the bar in 1961. He drowned.'),
+    lines: s => [Y('The money went to a woman called Miriam Reyle. Her husband was skipper of a boat that was lost on the bar in 1961. He drowned.'),
       ...(told(s, 'lover') ? [J('So not a lover. You told me it was a lover.'), Y('I did. I was wrong.')] : []),
       J('Reyle. There’s a letter in his bedside drawer. 2011, from Stennick, and that name on the back. He never opened it.')], trust: 1,
     then: s => { s.flags.sealed = true; } },
@@ -331,7 +334,11 @@ export const TOPICS = [
   { id: 't-there', tell: 'there', label: 'Tell her why the light went out', when: (s, k) => k.has('there'),
     lines: () => [Y('The light went out because he was in Stennick with your mother. You were being born. He meant to get back, and he stayed.'), J('I’m going to go and stand in the garden for a bit.'), J('No, don’t say anything. I’m glad it was you that told me.')], also: ['light'] },
   { id: 't-board', tell: 'board', label: 'Tell her what the Board did', when: (s, k) => k.has('board'),
-    lines: () => [Y('The Harbour Board wrote to him. They wanted the tide moved by an hour, and they mentioned the house, and you. He did it, and he signed it.'), J('Biscuit tin inside a biscuit tin. Oh, Dad.')], also: ['hour'] },
+    lines: () => [Y('The Harbour Board wrote to him. They wanted the tide moved by an hour, and they mentioned the house, and you. He did it, and he signed it.'), J('And he hid the letter in a tin inside a tin. Oh, Dad.')], also: ['hour'] },
+  { id: 't-relief', tell: 'relief', label: 'Tell her he had asked for help', when: (s, k) => k.has('relief') && (k.has('there') || told(s, 'there')),
+    lines: () => [Y('A month before you were born, he asked the Board for someone to mind the light that week. They said it cost too much.'), J('He asked. All my life I’ve never known that man ask for anything.')], trust: 1 },
+  { id: 'quiet', label: 'Say nothing for a while', once: true, when: s => ['t-there', 't-vigil', 't-letter'].some(x => s.said.includes(x)),
+    lines: () => [Y('…'), J('Thank you. Most people can’t.')], trust: 1 },
   { id: 't-vigil', tell: 'vigil', label: 'Tell her about the lamp in the kitchen', when: (s, k) => k.has('vigil'),
     lines: () => [Y('The lamp in the kitchen window. I think he was keeping the light. The whole night, every year, for the one night he didn’t.'), J('I used to lie there listening to him fill it.'), J('Give me a minute.')], trust: 1 },
 ];
@@ -339,13 +346,14 @@ export const TOPICS = [
 // How she gives things back. She remembers what she's told.
 export const RECAP = {
   lover: '[[lover|You said M.R. was a woman he loved.]]',
-  mr: '[[mr|M.R. was Miriam Reyle. Her husband drowned on the bar.]]',
+  mr: '[[mr|The money went to Miriam Reyle. Her husband drowned on the bar.]]',
   hour: '[[hour|High water was 11.52. The log’s an hour wrong.]]',
   wrong: '[[wrong|The skipper was in time. It wasn’t his fault.]]',
   light: '[[light|The light was out when the boat came in.]]',
   there: '[[there|It went out because he was with Mum, having me.]]',
   board: '[[board|The Board made him change it, and he signed.]]',
   vigil: '[[vigil|The lamp in the kitchen was for that skipper.]]',
+  relief: '[[relief|He asked for a relief keeper and they said no.]]',
   letter: '[[letter|Miriam always knew. She wrote, and he never opened it.]]',
 };
 
@@ -407,7 +415,7 @@ export function ending(s) {
   b.push(J(s.day === 5 ? 'Van’s here.' : 'I’ve still got the van to come, and nothing left to look for. That’s a funny feeling.'));
   b.push(J('Will you remember any of this?'));
   b.push({ choice: [
-    { label: 'No. But you will.', lines: [J('That’s not nothing, is it?')] },
+    { label: 'No. But you will.', lines: [J('Then I’d better do it properly.')] },
     { label: 'No. That’s what the notes were for.', lines: [J((s.slips.name || 0) > 1 ? 'Some mornings they worked. Some mornings I got Josephine.' : 'They were good notes. I could tell which mornings you’d left yourself one.')] },
     { label: 'I don’t know what it would mean if I said yes.', lines: [J('No. I don’t suppose I know what it means when I say it.')] },
   ] });
@@ -420,7 +428,7 @@ function truthTold(k, s) {
   b.push(J('And the boat was twenty past.'), Y('Yes.'), J('So it was me.'));
   const c = [{ label: 'No. You were fifteen minutes old.', lines: [J('Fifteen minutes old.'), J('Yes. All right. I’ll have that.')] },
     { label: 'He stayed. That was him, not you.', lines: [J('He never said. He could have said he’d stayed.')] }];
-  if (has('relief')) c.push({ label: 'He asked for someone to mind the light. They said no.', lines: [J('He asked.'), J('Of course he asked. He checked doors three times.')] });
+  if (has('relief')) c.push({ label: 'He asked for someone to mind the light. They said no.', lines: told(s, 'relief') ? [J('He asked. I keep coming back to that. He asked.')] : [J('He asked.'), J('Of course he asked. He checked doors three times.')] });
   if (has('letter')) c.push({ label: 'Miriam hoped nobody would let you think so.', lines: [J('She thought about me?'), Y('She said so. She wrote to tell him, and he was too frightened to open it.')] });
   b.push({ choice: c });
   if (has('vigil') && told(s, 'vigil')) b.push(J('And the lamp in the kitchen. Say it, even though I know it.'),

@@ -1,5 +1,5 @@
 import * as E from './engine.js';
-import { DAYS, ROOM, NOTE_WORDS, FACTS, DOCS, QUESTIONS, ABOUT, ending, epilogue } from './story.js';
+import { DAYS, ROOM, THINK, NOTE_WORDS, FACTS, DOCS, QUESTIONS, ABOUT, ending, epilogue } from './story.js';
 import { draw, setTide } from './tide.js';
 import * as sound from './sound.js';
 
@@ -109,19 +109,19 @@ function box() {
   el.innerHTML = `<h3>The box</h3><ul class="docs">${s.docs.map(id => {
     const d = DOCS[id], c = E.docCost(id), done = s.read.includes(id), no = !done && c > left;
     return `<li><button data-doc="${id}" data-k="d-${id}" ${no ? 'disabled' : ''}><b>${d.title}</b><span>${d.sub}</span><small>${done ? 'read' : no ? `${c}, no room` : words(c)}</small>${s.arrived.includes(id) ? '<em>new today</em>' : ''}</button></li>`;
-  }).join('')}${s.flags.sealed && !s.docs.includes('letter') ? '<li><div class="sealed"><b>A sealed letter</b><span>Stennick, 2011. It’s Josie’s to open</span></div></li>' : ''}</ul>`;
+  }).join('')}${s.flags.sealed && !s.docs.includes('letter') ? '<li><div class="sealed"><b>A sealed letter</b><span>Stennick, 2011. It’s Josie’s to open</span><small>about 100 words</small></div></li>' : ''}</ul>`;
 }
 
 // Newest conclusions first, then everything they were made from.
 const inOrder = () => [...s.known.filter(id => FACTS[id].made).reverse(), ...s.known.filter(id => !FACTS[id].made)];
 
 function mind() {
-  const k = new Set(s.known), qs = QUESTIONS.filter(q => q.when(k)).slice(0, 3);
+  const k = new Set(s.known), qs = QUESTIONS.filter(q => q.when(k, s)).slice(0, 3);
   const thought = [...s.chat].reverse().find(l => l.who === 'thought');
   const mine = E.note(s)?.text;
   $('#mind').innerHTML = `${mine ? `<h3>This morning’s note</h3><blockquote class="note mini">${esc(mine)}</blockquote>` : ''}<h3>In mind</h3>${thought ? `<p class="thought">${thought.text}</p>` : ''}
     ${s.known.length ? `<ul class="facts">${inOrder().map(id => `<li><button data-fact="${id}" data-k="f-${id}" aria-pressed="${picked.includes(id)}" class="${FACTS[id].made ? 'made' : FACTS[id].kind ? 'kind' : ''}">${factText(id)}</button></li>`).join('')}</ul>` : '<p class="small">Nothing yet.</p>'}
-    ${picked.length === 2 ? '<button class="go wide" data-do="join" data-k="join">Put these together</button>' : s.known.length > 1 ? `<p class="small">Choose two that might belong together.</p>` : ''}
+    ${picked.length === 2 ? `<button class="go wide" data-do="join" data-k="join" ${E.room(s) < THINK ? 'disabled' : ''}>${E.room(s) < THINK ? 'No room left to think' : `Put these together (${THINK} words)`}</button>` : s.known.length > 1 ? `<p class="small">Choose two that might belong together. Thinking it through takes ${THINK} words.</p>` : ''}
     <h3>Still wondering</h3><ul class="qs">${qs.map(q => `<li>${q.q}</li>`).join('') || '<li>Only how to say it.</li>'}</ul>`;
 }
 
@@ -142,7 +142,7 @@ function noteScreen(last) {
     <textarea id="n" class="note" rows="5" spellcheck="false" autocomplete="off" maxlength="400">${esc(s.draft || '')}</textarea>
     <p class="row between"><span id="count"></span>${!last && E.room(s) > 0 ? '<button class="quiet" data-do="back">Go back to today</button>' : ''}<button class="go" data-do="leave" id="leave">${last ? 'Leave it for her' : 'Leave it'}</button></p>
     ${!last && E.note(s)?.text ? `<h3>The note you woke up to</h3><blockquote class="note mini">${esc(E.note(s).text)}</blockquote><p><button class="quiet" data-do="again">Start from this one</button></p>` : ''}
-    ${last ? '' : `<div class="twocol"><div><h3>What they’ll be able to use</h3><ul id="carry" class="carry" aria-live="polite"></ul></div>
+    ${last ? '' : `<div class="twocol"><div><h3>What they’ll be sure of</h3><p class="small">They’ll read every word. These are the parts they can act on.</p><ul id="carry" class="carry" aria-live="polite"></ul></div>
       <div><h3>What you know now</h3><p class="small">Touch one to copy it in. Shorter is usually possible.</p><ul class="facts">${s.known.map(id => `<li><button data-copy="${id}">${factText(id)}</button></li>`).join('')}</ul></div></div>`}
   </section>`, 'screen top');
   noteChanged();

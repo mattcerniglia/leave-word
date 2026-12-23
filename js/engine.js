@@ -1,5 +1,5 @@
 // The rules, with no drawing in them. Everything here runs in node too.
-import { DAYS, ROOM, NOTE_WORDS, FACTS, JOINS, NEAR, NOTHING, DOCS, TOPICS, RECAP, opening } from './story.js';
+import { DAYS, ROOM, THINK, NOTE_WORDS, FACTS, JOINS, NEAR, NOTHING, DOCS, TOPICS, RECAP, opening } from './story.js';
 
 export const plain = t => t.replace(/\[\[\w+\|(.+?)\]\]/g, '$1');
 export const count = t => (plain(String(t)).match(/[\p{L}\p{N}][\p{L}\p{N}’'.:-]*/gu) || []).length;
@@ -84,14 +84,20 @@ export function lift(s, id) { return learn(s, id); }
 
 const same = (p, a, b) => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a);
 export function pair(s, a, b) {
+  // Seeing that you already have something is free.
+  const part = (x, y) => JOINS.some(j => j.makes === x && j.of.includes(y));
+  const known = JOINS.find(j => same(j.of, a, b) && s.known.includes(j.makes));
+  if (known || part(a, b) || part(b, a)) {
+    const text = known ? 'I already have that.' : 'One of those is already part of the other.';
+    s.chat.push({ who: 'thought', text });
+    return { ok: true, made: null, text };
+  }
+  if (THINK > room(s)) return { ok: false };
   const join = JOINS.find(j => same(j.of, a, b));
   let text, made = null;
-  if (join && s.known.includes(join.makes)) text = 'I already have that.';
-  else if (join && !(join.makes === 'lover' && noLover(s))) { made = join.makes; text = join.say; }
+  if (join && !(join.makes === 'lover' && noLover(s))) { made = join.makes; text = join.say; }
   else text = (NEAR.find(j => same(j.of, a, b)) || {}).say || NOTHING[s.thoughts++ % NOTHING.length];
-  const cost = count(text);
-  if (cost > room(s)) return { ok: false };
-  s.used += cost;
+  s.used += THINK;
   s.chat.push({ who: 'thought', text });
   if (made) learn(s, made);
   return { ok: true, made, text };

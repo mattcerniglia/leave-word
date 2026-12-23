@@ -75,6 +75,14 @@ test('Josie carries last night into the morning, whether or not you do', () => {
   assert.match(morning(''), /only my whole night/);
 });
 
+test('going over old ground costs nothing', () => {
+  const s = E.wake(E.newGame());
+  read(s, 'stubs'); read(s, 'paper'); join(s, 'stubs', 'widow', 'mr');
+  const left = E.room(s);
+  join(s, 'stubs', 'widow', null); join(s, 'mr', 'stubs', null);
+  assert.equal(E.room(s), left);
+});
+
 test('a save from an earlier version still opens', () => {
   const s = E.newGame(); E.wake(s); delete s.toldOn; delete s.back;
   read(s, 'stubs'); read(s, 'paper'); join(s, 'stubs', 'widow', 'mr'); say(s, 't-mr');
