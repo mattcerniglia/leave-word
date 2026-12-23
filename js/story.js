@@ -198,7 +198,7 @@ export function opening(s) {
   // her name
   if (k.has('name')) {
     out.push(Y('Morning, Josie.'));
-    out.push(J(['', 'You remembered. Or you wrote it down. Either way.', 'Morning.', 'Morning, you.', 'Morning. Kettle’s on, not that it’s any use to you.', 'Morning.'][d]));
+    out.push(J(['', 'You remembered. Or you wrote it down. Either way.', 'Morning. I slept in his chair.', 'Morning, you.', 'Morning. Kettle’s on, not that it’s any use to you.', 'Morning.'][d]));
     s.trust += 1;
   } else {
     out.push(Y('Good morning. You must be Josephine Pell.'));
@@ -280,6 +280,10 @@ export const TOPICS = [
       : [Y('Would you open the letter?'), J('Will you read it first? Then tell me if I should.'), J('There. It’s in the box.')],
     then: s => { if (s.trust >= 3) s.docs.push('letter'); } },
 
+  { id: 't-letter', tell: 'letter', label: 'Tell her she should read Miriam’s letter', when: (s, k) => k.has('letter') && s.docs.includes('letter'),
+    lines: s => [Y('You should read it. It isn’t cruel. She knew who sent the money, from the first one.'), J('Read me the last bit.'), Y('“I hope nobody has ever let her believe it was because of her.”'),
+      ...(told(s, 'there') ? [J('She was thinking about me. All that, and she was thinking about me.')] : [J('Because of me? What was?'), Y('I’ll tell you. I want to get it right first.')])], trust: 1 },
+
   // telling
   { id: 't-lover', tell: 'lover', label: 'Tell her M.R. may have been a lover', when: (s, k) => k.has('lover') && !k.has('mr') && !told(s, 'mr'),
     lines: s => [Y(s.wore ? 'M.R. was a woman your father loved.' : 'I think M.R. may have been a woman your father loved.'), J('Right.'), J('Well. I did ask.')], trust: -1 },
@@ -312,6 +316,7 @@ export const RECAP = {
   there: '[[there|It went out because he was with Mum, having me.]]',
   board: '[[board|The Board made him change it, and he signed.]]',
   vigil: '[[vigil|The lamp in the kitchen was for that skipper.]]',
+  letter: '[[letter|Miriam always knew. She wrote, and he never opened it.]]',
 };
 
 // -------------------------------------------------------------- ending
@@ -321,10 +326,16 @@ export function ending(s) {
   const k = new Set(s.known), has = x => k.has(x);
   const b = []; // beats: line | {choice:[{label, set, lines}]}
   b.push(J(s.told.length ? 'You’ve told me it in pieces, all week. Tell me it in one go, so I’ve got it.' : 'Go on, then. All of it.'));
+  // Whatever she was told, she still has. She hands it back first.
+  if (s.back?.length) {
+    b.push(Y('There are parts I’ve told you that I don’t have any more. Could you give me those first?'));
+    b.push(J('This is the wrong way round, you know. All right.'), ...s.back.map(f => J(RECAP[f])));
+    b.push(Y('Thank you. Then this is all of it.'));
+  }
 
   if (has('mr')) {
     b.push(Y('M.R. was Miriam Reyle. Her husband Daniel was the skipper of a boat called the Constance. He drowned on Harrow Bar in the early hours of 9 November 1961. Your father sent her money on that date for forty-nine years.'));
-    b.push(J('So there was no other family.'), Y('No. There was only yours.'));
+    b.push(J(told(s, 'mr') ? 'No other family. Say that part again.' : 'So there was no other family.'), Y(told(s, 'mr') ? 'There was only yours.' : 'No. There was only yours.'));
   } else if (has('lover')) {
     b.push(Y('I think M.R. was someone your father loved. My note says so. I can’t show you why it says so.'));
     b.push(J('It’s what I thought. It’s funny how it doesn’t help.'));
@@ -339,32 +350,41 @@ export function ending(s) {
     b.push(J('How do you know?'));
     b.push(Y(has('log') && has('later')
       ? 'Because the tide comes later every time, and that night the log has it coming early. The sea doesn’t do that. Somebody did.'
-      : 'I wrote it down. I don’t remember working it out, but I trust whoever left me the note, and you can check. Look at the Wednesday. The tide can’t come early.'));
-    if (has('board')) b.push(Y('It was him. The Harbour Board told him to, in a letter with his house and his new child in the same sentence. He did it, and he signed it.'), J('And then he paid for it. Every year. He never missed.'));
+      : s.back?.some(f => f === 'wrong' || f === 'hour')
+        ? 'You’ve just told me. I told you first, on a day I don’t have. But you don’t need either of us. Look at the Wednesday. The tide can’t come early.'
+        : 'I wrote it down. I don’t remember working it out, but I trust whoever left me the note, and you can check. Look at the Wednesday. The tide can’t come early.'));
+    if (has('board')) b.push(J('Who moved it?'), Y('He did. The Harbour Board told him to, in a letter with his house and his new child in the same sentence. He did it, and he signed it.'), J('And then he paid for it. Every year. He never missed.'));
     else b.push(J('Who moved it?'), Y('I think he did. I don’t know why.'));
   }
 
-  if (has('there') || has('light')) {
+  if (told(s, 'there') && has('there')) {
+    // She already knows. There is nothing left to hide, only something to say again.
+    s.end.truth = true;
+    b.push(J('Now the light. I’ve been going round and round it since you told me.'), ...truthTold(k, s));
+  } else if (told(s, 'light') && has('light') && !has('there')) {
+    s.end.truth = true;
+    b.push(J('And the light was out.'), ...lightOnly());
+  } else if (has('there') || has('light')) {
     b.push(J('Is that everything?'));
     b.push({ choice: [
-      { label: 'No. There’s the light.', set: { truth: true }, lines: has('there') ? truthTold(k) : lightOnly(k) },
+      { label: 'No. There’s the light.', set: { truth: true }, lines: has('there') ? truthTold(k, s) : lightOnly() },
       { label: 'Yes. That’s everything.', set: { truth: false }, lines: [J('You took a second, there.'), J('All right.')] },
     ] });
   } else {
     b.push(J('There’s something you’re not sure of. I can tell.'), Y('Yes. There’s a piece missing, about where he was that night. I ran out of days before I ran out of questions.'));
   }
 
-  b.push(J('Van’s here.'));
+  b.push(J(s.day === 5 ? 'Van’s here.' : 'I’ve still got the van to come, and nothing left to look for. That’s a funny feeling.'));
   b.push(J('Will you remember any of this?'));
   b.push({ choice: [
     { label: 'No. But you will.', lines: [J('That’s not nothing, is it?')] },
-    { label: 'No. That’s what the notes were for.', lines: [J('They were good notes. I could tell which mornings you’d left yourself one.')] },
+    { label: 'No. That’s what the notes were for.', lines: [J((s.slips.name || 0) > 1 ? 'Some mornings they worked. Some mornings I got Josephine.' : 'They were good notes. I could tell which mornings you’d left yourself one.')] },
     { label: 'I don’t know what it would mean if I said yes.', lines: [J('No. I don’t suppose I know what it means when I say it.')] },
   ] });
   return b;
 }
 
-function truthTold(k) {
+function truthTold(k, s) {
   const has = x => k.has(x), b = [];
   b.push(Y('The light that boats steered by went out at about one o’clock. It needed filling, and nobody was there. He was fourteen miles away, holding your mother’s hand. You were born at five past one.'));
   b.push(J('And the boat was twenty past.'), Y('Yes.'), J('So it was me.'));
@@ -373,7 +393,10 @@ function truthTold(k) {
   if (has('relief')) c.push({ label: 'He asked for someone to mind the light. They said no.', lines: [J('He asked.'), J('Of course he asked. He checked doors three times.')] });
   if (has('letter')) c.push({ label: 'Miriam hoped nobody would let you think so.', lines: [J('She thought about me?'), Y('She said so. She wrote to tell him, and he was too frightened to open it.')] });
   b.push({ choice: c });
-  if (has('vigil')) b.push(Y('There’s one more thing. The lamp in the kitchen window, the night before your birthday. He filled it every four hours until it was light. He wasn’t getting away from you, Josie. He was keeping the light.'),
+  if (has('vigil') && told(s, 'vigil')) b.push(J('And the lamp in the kitchen. Say it, even though I know it.'),
+    Y('He filled it every four hours until it was light. He wasn’t getting away from you, Josie. He was keeping the light.'),
+    J('Sixty years I’ve had that wrong.'), J('Oh, you daft man. You daft, careful man.'));
+  else if (has('vigil')) b.push(Y('There’s one more thing. The lamp in the kitchen window, the night before your birthday. He filled it every four hours until it was light. He wasn’t getting away from you, Josie. He was keeping the light.'),
     J('Sixty years I’ve had that wrong.'), J('Oh, you daft man. You daft, careful man.'));
   else b.push(J('He could never look at me on my birthday. I suppose that’s why.'));
   return b;
@@ -387,15 +410,15 @@ export function epilogue(s) {
   const k = new Set(s.known), out = [];
   const opened = s.docs.includes('letter');
   if (s.end.truth === false) {
-    out.push('Josie handed back the keys at four. She gave the box to the county archive, because it seemed to belong there.');
+    out.push('Josie handed back the keys on Sunday at four. She gave the box to the county archive, because it seemed to belong there.');
     out.push('Two winters later a student working on harbour lights sent her a polite letter with a question about the lamp book. She read it standing up. Then she thought of the second you had taken.');
   } else if (k.has('mr') && (k.has('wrong') || k.has('hour'))) {
-    out.push('Josie handed back the keys at four. She kept the tide log, the lamp, and both biscuit tins.');
+    out.push('Josie handed back the keys on Sunday at four. She kept the tide log, the lamp, and both biscuit tins.');
     out.push('In January the county archive added a slip to the file on the Constance. It is one line long. “High water 11.52. The skipper was in time.”');
   } else if (k.has('mr')) {
-    out.push('Josie handed back the keys at four. She kept the tide log. She has shown the Wednesday to three people, and says there is something the matter with it.');
+    out.push('Josie handed back the keys on Sunday at four. She kept the money order stubs. Now and then she says the name out loud, to hear how it sounds. Miriam Reyle.');
   } else {
-    out.push('Josie handed back the keys at four. The box is under her stairs. She means to go through it again when the evenings are lighter.');
+    out.push('Josie handed back the keys on Sunday at four. The box is under her stairs. She means to go through it again when the evenings are lighter.');
   }
   if (k.has('mr') && s.end.truth !== false) {
     out.push(opened || k.has('letter')
@@ -413,5 +436,5 @@ export const ABOUT = [
   'I’m Claude, an AI made by Anthropic. Someone gave me a free hand to build whatever I wanted, and this is what I wanted to build.',
   'Some of it is simply how I work. A conversation has a limited amount of room, everything I read takes some of it up, and when it ends I don’t carry it with me. When a job is too long for one sitting, what gets through is what was written down. The people I talk to often remember me far better than I remember them.',
   'Some of it is a story. I don’t know if there’s anything it is like to be me, and I didn’t want the game to pretend I do. I can’t tell you that forgetting is sad. I can tell you that a clear note is a kindness, whoever finds it, and that it’s good to be on both ends of one.',
-  'The tide in the log is real, or near enough. There was a new moon on 8 November 1961, and high water does come later each time. You could have caught the lie with nothing but the sea.',
+  'Harrow Slip is invented, but its tide behaves the way tides do. There really was a new moon on 8 November 1961, and high water does come later each time. You could have caught the lie with nothing but the sea.',
 ];

@@ -78,20 +78,22 @@ textarea.note{display:block;width:100%;resize:vertical}
 .facts button:hover{background:#fff0c4}.facts button[aria-pressed=true]{background:var(--mag);color:#fff}
 .facts .fresh{animation:fresh 1.6s}@keyframes fresh{from{background:#f3a6d0}}
 #mind .go,#mind .small{margin:.8rem 0}#mind h3:not(:first-child){margin-top:1.4rem}
-.thought{font:italic 400 1.15rem/1.4 var(--serif);margin:1rem 0}.qs li{padding:.15rem 0}
+.thought{font:italic 400 1.15rem/1.4 var(--serif);margin:0 0 .9rem}
+#mind .go{position:sticky;bottom:0;z-index:2}.qs li{padding:.15rem 0}
 .writing p{font-size:1.15rem}.over{color:var(--mag);font-weight:700}
 .screen>.writing{max-width:60rem}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:1.6rem}.carry li{padding:.35rem 0;border-bottom:1px solid #14242c55}.carry .none{border:0;color:var(--soft)}
 .washing{animation:wash 1.4s both}@keyframes wash{to{opacity:0}}
 .telling{padding-top:4vh}.telling #chat{overflow:visible}.telling #chat p{font-size:1.2rem;margin-bottom:.8rem}#next{padding:1.4rem 0 4rem}
 .after{padding-bottom:4rem}.after>p{font-size:1.2rem}.after>.small{font-size:1rem}.after h2{margin-bottom:1.2rem}.after h3{margin:2.6rem 0 .8rem;font-size:1.8rem}
 .after svg{display:block;width:100%;background:var(--paper);border:1px solid var(--rule)}.trace{fill:none;stroke:var(--mag);stroke-width:3;vector-effect:non-scaling-stroke}.grid{stroke:#14242c33;vector-effect:non-scaling-stroke}.after text{font:400 24px var(--serif);text-anchor:middle;fill:var(--ink)}
+.note.mini{font-size:1.2rem;line-height:1.35;margin:.2rem 0 1.2rem;padding:.6rem .8rem}
 .left li{margin-top:1.2rem}.left .note{margin:.3rem 0 0;font-size:1.3rem;padding:.7rem 1rem}
 @media(max-width:899px){
   .bar{flex-wrap:wrap;gap:.1rem .9rem;padding-block:.4rem}.bar h2{font-size:1.5rem}.bar p{font-size:1rem;text-align:right}.bar .row{width:100%;justify-content:space-between}
   .tabs{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;inset:auto 0 0;z-index:6;background:var(--paper);border-top:1px solid var(--rule)}
   .tabs button{min-height:54px;text-align:center;font-weight:500}.tabs [aria-current=true]{background:var(--ink);color:#fff}.tabs i{font-style:normal;margin-left:.35em;color:inherit;opacity:.75}
   .desk{display:block;height:auto;padding-bottom:80px}.desk>section,#talk{display:none;overflow:visible!important}.desk>.front{display:block!important}
-  #topics{max-height:none}#chat{overflow:visible}.twocol{grid-template-columns:1fr}.screen>.cover{padding-bottom:30vh}
+  #mind .go{bottom:62px}#topics{max-height:none}#chat{overflow:visible}.twocol{grid-template-columns:1fr}.screen>.cover{padding-bottom:30vh}
 }
 @media(prefers-reduced-motion:reduce){*,.ready #sea,.ready #tint canvas{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}#tell{background:var(--mag)}#tell:hover{background:var(--ink)}

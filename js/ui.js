@@ -111,13 +111,16 @@ function box() {
   }).join('')}${s.flags.sealed && !s.docs.includes('letter') ? '<li><div class="sealed"><b>A sealed letter</b><span>Stennick, 2011. It’s Josie’s to open</span></div></li>' : ''}</ul>`;
 }
 
+// Newest conclusions first, then everything they were made from.
+const inOrder = () => [...s.known.filter(id => FACTS[id].made).reverse(), ...s.known.filter(id => !FACTS[id].made)];
+
 function mind() {
   const k = new Set(s.known), qs = QUESTIONS.filter(q => q.when(k)).slice(0, 3);
   const thought = [...s.chat].reverse().find(l => l.who === 'thought');
-  $('#mind').innerHTML = `<h3>In mind</h3>
-    ${s.known.length ? `<ul class="facts">${s.known.map(id => `<li><button data-fact="${id}" data-k="f-${id}" aria-pressed="${picked.includes(id)}" class="${FACTS[id].made ? 'made' : FACTS[id].kind ? 'kind' : ''}">${factText(id)}</button></li>`).join('')}</ul>` : '<p class="small">Nothing yet.</p>'}
+  const mine = E.note(s)?.text;
+  $('#mind').innerHTML = `${mine ? `<h3>This morning’s note</h3><blockquote class="note mini">${esc(mine)}</blockquote>` : ''}<h3>In mind</h3>${thought ? `<p class="thought">${thought.text}</p>` : ''}
+    ${s.known.length ? `<ul class="facts">${inOrder().map(id => `<li><button data-fact="${id}" data-k="f-${id}" aria-pressed="${picked.includes(id)}" class="${FACTS[id].made ? 'made' : FACTS[id].kind ? 'kind' : ''}">${factText(id)}</button></li>`).join('')}</ul>` : '<p class="small">Nothing yet.</p>'}
     ${picked.length === 2 ? '<button class="go wide" data-do="join" data-k="join">Put these together</button>' : s.known.length > 1 ? `<p class="small">Choose two that might belong together.</p>` : ''}
-    ${thought ? `<p class="thought">${thought.text}</p>` : ''}
     <h3>Still wondering</h3><ul class="qs">${qs.map(q => `<li>${q.q}</li>`).join('') || '<li>Only how to say it.</li>'}</ul>`;
 }
 
@@ -137,6 +140,7 @@ function noteScreen(last) {
     <label class="sr" for="n">Your note</label>
     <textarea id="n" class="note" rows="5" spellcheck="false" autocomplete="off" maxlength="400">${esc(s.draft || '')}</textarea>
     <p class="row between"><span id="count"></span><button class="go" data-do="leave" id="leave">${last ? 'Leave it for her' : 'Leave it'}</button></p>
+    ${!last && E.note(s)?.text ? `<h3>The note you woke up to</h3><blockquote class="note mini">${esc(E.note(s).text)}</blockquote><p><button class="quiet" data-do="again">Start from this one</button></p>` : ''}
     ${last ? '' : `<div class="twocol"><div><h3>What they’ll be able to use</h3><ul id="carry" class="carry" aria-live="polite"></ul></div>
       <div><h3>What you know now</h3><p class="small">Touch one to copy it in. Shorter is usually possible.</p><ul class="facts">${s.known.map(id => `<li><button data-copy="${id}">${factText(id)}</button></li>`).join('')}</ul></div></div>`}
   </section>`, 'screen top');
@@ -156,9 +160,9 @@ function noteChanged() {
 
 // ---------------------------------------------------------- the telling
 function tell() {
-  s.phase = 'telling'; s.end = {}; save();
+  s.phase = 'telling'; E.gather(s); save();
   setTide(.12); sound.depth(.1);
-  beats = ending(s); shown = [];
+  beats = ending(s); shown = []; save();
   show(`<section class="telling"><h2 class="sr">Telling Josie</h2><div id="chat"></div><div id="next"></div></section>`, 'screen top');
   step();
 }
@@ -232,6 +236,7 @@ const DO = {
     else announce(r.text + (r.made ? ' ' + factText(r.made) : ''));
     picked = []; refresh();
     if (r.made) { const f = $(`[data-fact="${r.made}"]`); f?.classList.add('fresh'); f?.focus({ preventScroll: true }); }
+    $('.thought')?.scrollIntoView({ block: 'center' });
   },
   leave() {
     const last = s.phase === 'last';
@@ -241,6 +246,7 @@ const DO = {
     setTide(0); app.classList.add('washing');
     setTimeout(wakeScreen, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
   },
+  again() { const n = $('#n'); n.value = E.note(s).text; noteChanged(); n.focus(); },
   step() { step(); },
   after() { s.draft = ''; noteScreen(true); },
   async copy(b) {

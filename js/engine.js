@@ -1,5 +1,5 @@
 // The rules, with no drawing in them. Everything here runs in node too.
-import { DAYS, ROOM, NOTE_WORDS, FACTS, JOINS, NEAR, NOTHING, DOCS, TOPICS, opening } from './story.js';
+import { DAYS, ROOM, NOTE_WORDS, FACTS, JOINS, NEAR, NOTHING, DOCS, TOPICS, RECAP, opening } from './story.js';
 
 export const plain = t => t.replace(/\[\[\w+\|(.+?)\]\]/g, '$1');
 export const count = t => (plain(String(t)).match(/[\p{L}\p{N}][\p{L}\p{N}’'.:-]*/gu) || []).length;
@@ -109,6 +109,15 @@ export function say(s, id) {
   if (t.then) t.then(s);
   s.trust += t.trust || 0;
   return true;
+}
+
+// Before the telling: anything Josie was told and you've lost, she gives back.
+export function gather(s) {
+  s.end = {};
+  const covered = { light: 'there', hour: 'wrong' };
+  const lost = s.told.filter(f => RECAP[f] && !s.known.includes(f) && !s.told.includes(covered[f]));
+  s.back = [...new Set([...(s.back || []), ...lost])];
+  s.back.forEach(f => learn(s, f));
 }
 
 export const lastDay = s => s.day === DAYS.length - 1;
