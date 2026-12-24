@@ -106,9 +106,10 @@ function box() {
       <p class="small">Touch a marked phrase to keep it in mind. You can reread this for nothing until the end of the day.</p>`;
     return;
   }
-  el.innerHTML = `<h3>The box</h3><ul class="docs">${s.docs.map(id => {
-    const d = DOCS[id], c = E.docCost(id), done = s.read.includes(id), no = !done && c > left;
-    return `<li><button data-doc="${id}" data-k="d-${id}" ${no ? 'disabled' : ''}><b>${d.title}</b><span>${d.sub}</span><small>${done ? 'read' : no ? `${c}, no room` : words(c)}</small>${s.arrived.includes(id) ? '<em>new today</em>' : ''}</button></li>`;
+  const pencil = s.docs.some(id => !s.read.includes(id) && E.priceOf(s, id) < E.docCost(id));
+  el.innerHTML = `<h3>The box</h3>${pencil ? '<p class="small">Josie has put a pencil mark beside the parts you picked out before, so going back to a page is quicker.</p>' : ''}<ul class="docs">${s.docs.map(id => {
+    const d = DOCS[id], c = E.priceOf(s, id), again = c < E.docCost(id), done = s.read.includes(id), no = !done && c > left;
+    return `<li><button data-doc="${id}" data-k="d-${id}" ${no ? 'disabled' : ''}><b>${d.title}</b><span>${d.sub}</span><small>${done ? 'read' : no ? `${c}, no room` : words(c)}${again && !done ? ', marked' : ''}</small>${s.arrived.includes(id) ? '<em>new today</em>' : ''}</button></li>`;
   }).join('')}${s.flags.sealed && !s.docs.includes('letter') ? '<li><div class="sealed"><b>A sealed letter</b><span>Stennick, 2011. It’s Josie’s to open</span><small>about 100 words</small></div></li>' : ''}</ul>`;
 }
 

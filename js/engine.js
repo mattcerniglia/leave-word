@@ -9,6 +9,12 @@ export function docText(id) {
   return DOCS[id].body.map(p => typeof p === 'string' ? p : p.table.flat().join(' ')).join(' ');
 }
 export const docCost = id => count(docText(id));
+// Josie remembers what you picked out last time, and puts a pencil mark beside it.
+// Going back to a page costs only the marked words.
+export function priceOf(s, id) {
+  const marks = [...docText(id).matchAll(/\[\[(\w+)\|(.+?)\]\]/g)].filter(m => s.everKnown.includes(m[1]));
+  return marks.length ? count(marks.map(m => m[2]).join(' ')) : docCost(id);
+}
 export const linesCost = ls => ls.reduce((a, l) => a + count(l.text), 0);
 
 export function newGame() {
@@ -76,8 +82,8 @@ export function wake(s) {
 
 export function readDoc(s, id) {
   if (s.read.includes(id)) return true;
-  if (!s.docs.includes(id) || docCost(id) > room(s)) return false;
-  s.read.push(id); s.used += docCost(id);
+  if (!s.docs.includes(id) || priceOf(s, id) > room(s)) return false;
+  s.read.push(id); s.used += priceOf(s, id);
   return true;
 }
 export function lift(s, id) { return learn(s, id); }
@@ -106,11 +112,11 @@ export function pair(s, a, b) {
 export function topics(s) {
   const k = new Set(s.known);
   return TOPICS.filter(t => !s.said.includes(t.id) && !s.onceDone.includes(t.id) && !(t.tell && s.told.includes(t.tell)) && t.when(s, k))
-    .map(t => ({ id: t.id, label: t.label, tell: !!t.tell, cost: linesCost(t.lines(s)) }));
+    .map(t => ({ id: t.id, label: t.label, tell: !!t.tell, cost: linesCost(t.lines(s, k)) }));
 }
 export function say(s, id) {
   const t = TOPICS.find(x => x.id === id);
-  const lines = t.lines(s);
+  const lines = t.lines(s, new Set(s.known));
   if (linesCost(lines) > room(s)) return false;
   s.said.push(id);
   if (t.once) s.onceDone.push(id);

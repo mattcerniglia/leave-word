@@ -277,12 +277,44 @@ export function opening(s) {
 
 const told = (s, x) => s.told.includes(x);
 
+// A nudge, once a day. Josie doesn't know the answer, but she has been in the
+// room every day, and she can say what she'd look at next.
+const CALLED = {
+  stubs: 'the money', card: 'the postcard', log: 'the 10.52', later: 'the tide running later', struck: 'when the boat struck',
+  widow: 'the skipper’s widow', two: 'the two hours', four: 'the four hours', steer: 'steering by the light', lamp: 'the nine o’clock filling',
+  blame: 'the inquiry blaming him', sworn: 'Dad saying it was lit', hand: 'Dad being with Mum', press: 'the Board’s letter',
+  kitchen: 'the lamp in our kitchen', hour: 'the missing hour', until: 'the 1.52', dark: 'the light going out', light: 'the boat in the dark', there: 'why the light went out',
+};
+const PAST = { dark: ['light', 'there'], until: ['wrong'], hour: ['wrong', 'board'], light: ['there'] };
+function nudge(s, k) {
+  const got = id => k.has(id) || told(s, id) || (PAST[id] || []).some(x => k.has(x) || told(s, x));
+  const goals = ['mr', 'wrong', 'there', 'board', 'vigil'].filter(g => !got(g));
+  const routes = JOINS.filter(j => j.makes !== 'lover' && !got(j.makes));
+  const pair = routes.find(j => j.of.every(f => k.has(f)));
+  if (pair) return `Try putting ${CALLED[pair.of[0]]} next to ${CALLED[pair.of[1]]}.`;
+  const want = new Set(), near = new Set();
+  const chase = id => { if (got(id) || want.has(id)) return; want.add(id); routes.filter(j => j.makes === id).forEach(j => j.of.forEach(chase)); };
+  goals.forEach(chase);
+  routes.forEach(j => { const miss = j.of.filter(f => !k.has(f)); if (miss.length === 1) near.add(miss[0]); });
+  const holds = (d, set) => [...set].some(f => DOCS[d].body.flat().some(p => (typeof p === 'string' ? p : p.table.flat().join()).includes(`[[${f}|`)));
+  const unread = s.docs.filter(d => !s.read.includes(d));
+  const doc = unread.find(d => holds(d, near)) || unread.find(d => holds(d, want));
+  if (doc === 'diary') return 'Have you looked at Mum’s diary? November 1961. I still haven’t.';
+  if (doc) return `Have you looked at the ${DOCS[doc].title.replace(/^(The|Her) /, '').replace(/^\w/, c => c.toLowerCase())}? ${DOCS[doc].sub.replace(/^./, c => c.toUpperCase())}.`;
+  if (want.has('hand') && !k.has('born') && !s.docs.includes('diary')) return 'You could ask me where he was that night. Once you know which night.';
+  if (want.has('kitchen')) return k.has('bday') ? 'Ask me about my birthdays. Go on. I won’t bite today.' : 'Ask me about that November. I was there for some of it.';
+  if (goals.length) return 'I don’t think it’s in the box yet. Ask me for something. I’m good at finding things.';
+  return 'I think you’ve got it. You’re only working out how to say it.';
+}
+
 export const TOPICS = [
   { id: 'recap', label: 'Ask her what we’ve worked out so far', when: s => s.day > 0 && s.told.length > 0,
     lines: s => [Y('Could you tell me what I’ve told you? I don’t have it.'), J('That must be a strange way to live. All right.'), ...s.told.filter(t => RECAP[t]).map(t => J(RECAP[t]))] },
 
   { id: 'colin', label: 'Ask if anyone is helping her', when: (s, k) => !k.has('colin') && !s.heard.includes('colin'),
     lines: () => [Y('Is anyone helping you with the house?'), J('There’s a brother. [[colin|Colin. We don’t speak]], and I’d rather not explain it twice.')] },
+  { id: 'nudge', label: 'Think out loud to her', when: () => true,
+    lines: (s, k) => [Y('Can I think out loud?'), J(nudge(s, k))] },
   { id: 'mary', label: 'Ask who wrote to him from Aberdeen', when: (s, k) => k.has('card') && !k.has('mary'),
     lines: s => [Y('Who would have written to him from Aberdeen, and signed it M.?'), J('[[mary|Auntie Mary. His sister.]] She sent one a month till she died.'),
       ...(told(s, 'lover') ? [J('Is that where you got it from? The lover?'), Y('Yes. I was wrong.'), J('She’d have laughed till she was sick.')] : [])],
@@ -303,7 +335,7 @@ export const TOPICS = [
     lines: () => [Y('Did he keep anything from the Harbour Board?'), J('He couldn’t hear their name without leaving the room. If he kept it, he hid it. I’ll look.')] },
 
   { id: 'kitchen', label: 'Ask about her birthdays, growing up', when: (s, k) => k.has('bday') && !k.has('kitchen'),
-    lines: s => s.trust < 1 && !s.heard.includes('kitchen')
+    lines: s => s.trust < 1 && !s.heard.includes('kitchen') && !s.said.includes('nudge')
       ? [Y('What were your birthdays like, growing up?'), J(s.day ? 'Why would you ask me that? You don’t know me. You prove it every morning.' : 'Why would you ask me that? We’ve only just met.')]
       : [Y('What were your birthdays like, growing up?'), J('He could hardly look at me. And the night before, every year, [[kitchen|he’d sit up in the kitchen with an oil lamp in the window.]] We had the electric. I’d hear him get up and fill it, right through till it was light.'), J('I thought it was to get away from us.')] },
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
 import { FACTS, DOCS, JOINS, NEAR, TOPICS, RECAP, ROOM, NOTE_WORDS, ending, epilogue } from '../js/story.js';
-import { play } from './player.js';
+import { play, goodNote } from './player.js';
 
 const read = (s, id) => { assert.ok(E.readDoc(s, id), `no room for ${id} (${E.room(s)} left)`); E.factsIn(E.docText(id)).forEach(f => E.lift(s, f)); };
 const join = (s, a, b, makes) => { const r = E.pair(s, a, b); assert.equal(r.made, makes, `${a}+${b}: ${r.text}`); };
@@ -81,6 +81,32 @@ test('going over old ground costs nothing', () => {
   const left = E.room(s);
   join(s, 'stubs', 'widow', null); join(s, 'mr', 'stubs', null);
   assert.equal(E.room(s), left);
+});
+
+test('a page you have been to before costs only what you marked', () => {
+  const s = E.wake(E.newGame());
+  read(s, 'stubs'); leave(s, '');
+  assert.ok(E.priceOf(s, 'stubs') < 15); assert.equal(E.priceOf(s, 'paper'), E.docCost('paper'));
+  read(s, 'stubs'); assert.ok(s.known.includes('stubs'));
+});
+
+test('thinking out loud always leads somewhere, all the way to the end', () => {
+  const s = E.wake(E.newGame()), heard = [];
+  const topic = id => E.topics(s).some(t => t.id === id && t.cost <= E.room(s)) && E.say(s, id);
+  for (let i = 0; i < 400 && !(E.lastDay(s) && E.room(s) < 40); i++) {
+    s.said = s.said.filter(x => x !== 'nudge');
+    const line = topic('nudge') && s.chat.at(-1).text;
+    let moved = false;
+    if (line) {
+      heard.push(line);
+      for (const j of JOINS) if (!moved && line.startsWith('Try putting ') && j.makes !== 'lover' && j.of.every(f => s.known.includes(f)) && !s.known.includes(j.makes)) moved = !!E.pair(s, ...j.of).made;
+      for (const d of s.docs) if (!moved && line.startsWith('Have you') && line.includes(DOCS[d].sub.slice(1)) && !s.read.includes(d) && E.readDoc(s, d)) { E.factsIn(E.docText(d)).forEach(f => E.lift(s, f)); moved = true; }
+      for (const t of ['night', 'kitchen', 'diary', 'inquiry', 'board', 't-mr', 't-wrong', 't-there', 't-board', 't-vigil', 'recap']) if (!moved) moved = topic(t);
+    }
+    if (!moved) { if (E.lastDay(s)) break; E.writeNote(s, goodNote(s)); E.wake(s); }
+  }
+  E.gather(s);
+  assert.deepEqual(['mr', 'wrong', 'there', 'board', 'vigil'].filter(f => !s.known.includes(f)), [], heard.join('\n'));
 });
 
 test('a save from an earlier version still opens', () => {

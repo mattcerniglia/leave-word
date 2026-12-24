@@ -49,7 +49,7 @@ export function play({ note = goodNote, skill = 1, rnd = Math.random, early = tr
       const ts = E.topics(s).filter(t => t.cost <= E.room(s) && !['father', 'colin', 't-hour', 't-light'].includes(t.id));
       if (ts.length) { E.say(s, ts[0].id); moved = true; }
       else {
-        const useful = s.docs.filter(d => !s.read.includes(d) && d !== 'card' && E.docCost(d) <= E.room(s))
+        const useful = s.docs.filter(d => !s.read.includes(d) && d !== 'card' && E.priceOf(s, d) <= E.room(s))
           .map(d => ({ d, n: E.factsIn(E.docText(d)).filter(f => wanted(s).has(f)).length }))
           .filter(x => x.n || rnd() > skill).sort((a, b) => b.n - a.n);
         if (useful.length) {
